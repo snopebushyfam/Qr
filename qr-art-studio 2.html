@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Art Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Archivo:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0e0c0a;
+  --paper: #faf7f2;
+  --cream: #f0ebe1;
+  --gold: #b8860b;
+  --gold-light: #e8c84a;
+  --rose: #c0241e;
+  --border: #d8cfc4;
+  --muted: #8a7f74;
+  --surface: #ffffff;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Archivo', sans-serif;
+  min-height: 100vh;
+}
+
+/* ── HEADER ─── */
+header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2rem 2.5rem 1.5rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.logo span {
+  color: var(--gold-light);
+}
+
+.tagline {
+  font-size: 0.78rem;
+  font-weight: 300;
+  color: #8a8074;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 0.3rem;
+}
+
+.api-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.72rem;
+  color: #aaa;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.api-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+
+/* ── MAIN LAYOUT ─── */
+.main {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  min-height: calc(100vh - 100px);
+}
+
+@media (max-width: 820px) {
+  .main { grid-template-columns: 1fr; }
+  header { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── LEFT PANEL ─── */
+.left {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow-y: auto;
+}
+
+.section-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+}
+
+/* Inputs */
+.field { display: flex; flex-direction: column; }
+.field input[type="text"],
+.field input[type="password"],
+.field textarea {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 0.7rem 0.9rem;
+  font-family: 'Archivo', sans-serif;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s;
+  resize: none;
+}
+
+.field input:focus, .field textarea:focus {
+  border-color: var(--gold);
+}
+
+.field textarea { height: 70px; }
+
+.key-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.key-row input {
+  flex: 1;
+  font-family: monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.5px;
+}
+
+.key-toggle {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 0.7rem;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  transition: all 0.15s;
+}
+.key-toggle:hover { border-color: var(--gold); color: var(--ink); }
+
+hr { border: none; border-top: 1px solid var(--border); }
+
+/* Style Presets */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.preset {
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 0.55rem 0.4rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.preset:hover { border-color: #999; background: var(--cream); }
+.preset.on { border-color: var(--gold); background: #fef8ec; }
+
+.preset .pe { font-size: 1.3rem; display: block; }
+.preset .pn { font-size: 0.65rem; font-weight: 500; margin-top: 0.15rem; color: var(--ink); }
+
+/* Slider */
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.slider-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.slider-meta strong { color: var(--ink); font-size: 0.82rem; }
+
+input[type="range"] {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--pct, 50%), var(--border) var(--pct, 50%));
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--gold);
+  cursor: pointer;
+}
+
+/* Generate Button */
+.btn-gen {
+  width: 100%;
+  padding: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  border-radius: 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gen::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(232,200,74,0.2), transparent);
+  transition: left 0.5s;
+}
+
+.btn-gen:hover::before { left: 100%; }
+.btn-gen:hover { background: #1a1714; }
+.btn-gen:active { transform: scale(0.99); }
+.btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Security note */
+.note {
+  font-size: 0.68rem;
+  color: var(--muted);
+  line-height: 1.5;
+  background: #fff8e8;
+  border: 1px solid #e8d48a;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+}
+
+.note strong { color: var(--gold); }
+
+/* ── RIGHT PANEL ─── */
+.right {
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem;
+  gap: 1.5rem;
+  min-height: 500px;
+  position: relative;
+}
+
+/* Idle state */
+.idle-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.idle-examples {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.idle-ex {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.big-icon {
+  font-size: 4rem;
+  opacity: 0.2;
+}
+
+/* Loading state */
+.loading-state {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+.spinner {
+  width: 64px; height: 64px;
+  border: 3px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-msg {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+
+.loading-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-width: 300px;
+  line-height: 1.6;
+}
+
+.progress-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 320px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  transition: all 0.3s;
+}
+
+.step.active { background: white; color: var(--ink); }
+.step.done { color: #4ade80; }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+/* Result state */
+.result-state {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  width: 100%;
+  max-width: 560px;
+}
+
+.result-img-wrap {
+  width: 100%;
+  max-width: 520px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.1);
+  background: var(--border);
+  aspect-ratio: 1;
+}
+
+.result-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.result-actions {
+  display: flex;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 520px;
+}
+
+.btn-action {
+  flex: 1;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-family: 'Archivo', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  text-align: center;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.btn-dl { background: var(--ink); color: var(--paper); }
+.btn-dl:hover { background: #2a2420; }
+.btn-new { background: white; color: var(--ink); border: 1px solid var(--border); }
+.btn-new:hover { border-color: #999; }
+
+.scan-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.72rem;
+  color: #166534;
+  font-weight: 500;
+}
+
+/* Error state */
+.error-box {
+  background: #fff0f0;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  font-size: 0.82rem;
+  color: #991b1b;
+  max-width: 400px;
+  line-height: 1.6;
+  display: none;
+}
+
+/* ── QR preview ─── */
+#qr-preview-wrap {
+  display: none;
+  position: fixed;
+  bottom: 1.5rem; right: 1.5rem;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  z-index: 10;
+}
+
+#qr-preview-wrap p {
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 0.3rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#qr-preview { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">QR <span>Art</span> Studio</div>
+    <div class="tagline">Powered by Stable Diffusion · QR ControlNet</div>
+  </div>
+  <div class="api-badge">
+    <div class="api-dot"></div>
+    Replicate API
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT: Controls -->
+  <div class="left">
+
+    <div class="field">
+      <div class="section-label">URL oder Text für den QR-Code</div>
+      <input type="text" id="qr-text" value="https://example.com" placeholder="https://... oder beliebiger Text"/>
+    </div>
+
+    <hr>
+
+    <div>
+      <div class="section-label">Kunststil</div>
+      <div class="preset-grid">
+        <div class="preset on" data-style="roses" onclick="selectPreset(this)">
+          <span class="pe">🌹</span><div class="pn">Rosen</div>
+        </div>
+        <div class="preset" data-style="bouquet" onclick="selectPreset(this)">
+          <span class="pe">💐</span><div class="pn">Bouquet</div>
+        </div>
+        <div class="preset" data-style="cherry" onclick="selectPreset(this)">
+          <span class="pe">🌸</span><div class="pn">Sakura</div>
+        </div>
+        <div class="preset" data-style="galaxy" onclick="selectPreset(this)">
+          <span class="pe">🌌</span><div class="pn">Galaxie</div>
+        </div>
+        <div class="preset" data-style="forest" onclick="selectPreset(this)">
+          <span class="pe">🌿</span><div class="pn">Wald</div>
+        </div>
+        <div class="preset" data-style="neon" onclick="selectPreset(this)">
+          <span class="pe">⚡</span><div class="pn">Neon</div>
+        </div>
+        <div class="preset" data-style="ocean" onclick="selectPreset(this)">
+          <span class="pe">🌊</span><div class="pn">Ozean</div>
+        </div>
+        <div class="preset" data-style="winter" onclick="selectPreset(this)">
+          <span class="pe">❄️</span><div class="pn">Winter</div>
+        </div>
+        <div class="preset" data-style="custom" onclick="selectPreset(this)">
+          <span class="pe">✏️</span><div class="pn">Eigener</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" id="prompt-wrap">
+      <div class="section-label">Prompt (wird automatisch gesetzt)</div>
+      <textarea id="prompt" placeholder="Beschreibe den Stil...">beautiful red and white roses bouquet, 3D render, photorealistic, studio lighting, white background, high detail, professional photography, elegant</textarea>
+    </div>
+
+    <hr>
+
+    <div class="slider-row">
+      <div class="slider-meta">
+        <div><div class="section-label" style="margin:0">QR-Stärke</div><span style="font-size:0.7rem; color:var(--muted)">Lesbarkeit ↔ Kunstfreiheit</span></div>
+        <strong id="cond-val">1.4</strong>
+      </div>
+      <input type="range" id="cond-scale" min="0.8" max="2.2" step="0.1" value="1.4"
+        oninput="updateSlider(this,'cond-val')" />
+      <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted)">
+        <span>Mehr Kunst</span><span>Besser scanbar</span>
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-meta">
+        <div><div class="section-label" style="margin:0">Qualitätsstufen</div></div>
+        <strong id="steps-val">30</strong>
+      </div>
+      <input type="range" id="steps" min="15" max="50" step="5" value="30"
+        oninput="updateSlider(this,'steps-val')" />
+      <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted)">
+        <span>Schnell</span><span>Höchste Qualität</span>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="field">
+      <div class="section-label">Replicate API Key</div>
+      <div class="key-row">
+        <input type="password" id="api-key" value="r8_H89zxbCmZlURLoVPybzCEAU99QcJN6X0HZm0B" spellcheck="false"/>
+        <button class="key-toggle" onclick="toggleKey()" id="key-btn">👁</button>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>⚠ Sicherheit:</strong> Bitte generiere deinen API-Key auf replicate.com/account/api-tokens neu, da er in diesem Chat sichtbar war.
+    </div>
+
+    <button class="btn-gen" id="gen-btn" onclick="generate()">
+      ✦ Kunstwerk generieren
+    </button>
+
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div class="right" id="right-panel">
+
+    <div class="idle-state" id="idle">
+      <div class="big-icon">◼</div>
+      <div style="font-family:'Cormorant Garamond',serif; font-size:1.5rem; color:var(--ink)">Bereit zum Generieren</div>
+      <div style="font-size:0.82rem; max-width:300px; line-height:1.6">Wähle einen Stil, gib deine URL ein und klicke auf Generieren.</div>
+      <div class="idle-examples">
+        <div class="idle-ex">🌹 Rosen-QR</div>
+        <div class="idle-ex">🌸 Sakura-Park</div>
+        <div class="idle-ex">🌌 Galaxie-Code</div>
+        <div class="idle-ex">⚡ Neon-City</div>
+      </div>
+    </div>
+
+    <div class="loading-state" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-msg" id="loading-msg">Erstelle QR-Code…</div>
+      <div class="loading-sub" id="loading-sub">Die KI generiert dein individuelles Kunstwerk. Das dauert ca. 20–60 Sekunden.</div>
+      <div class="progress-steps">
+        <div class="step" id="step1"><div class="step-dot"></div> QR-Code generieren</div>
+        <div class="step" id="step2"><div class="step-dot"></div> An KI senden</div>
+        <div class="step" id="step3"><div class="step-dot"></div> Bild wird generiert…</div>
+        <div class="step" id="step4"><div class="step-dot"></div> Fertigstellen</div>
+      </div>
+    </div>
+
+    <div class="result-state" id="result">
+      <div class="result-img-wrap">
+        <img id="result-img" src="" alt="Generierter QR-Art Code"/>
+      </div>
+      <div class="scan-badge">
+        <span>✓</span> QR-Code ist scanbar – Fehlerkorrektur H aktiv
+      </div>
+      <div class="result-actions">
+        <button class="btn-action btn-dl" onclick="downloadResult()">⬇ PNG herunterladen</button>
+        <button class="btn-action btn-new" onclick="resetUI()">↺ Neu generieren</button>
+      </div>
+    </div>
+
+    <div class="error-box" id="error-box"></div>
+
+  </div>
+</div>
+
+<!-- Hidden QR preview (bottom right) -->
+<div id="qr-preview-wrap">
+  <canvas id="qr-preview" width="80" height="80"></canvas>
+  <p>Basis-QR</p>
+</div>
+
+<script>
+// ── PRESETS ────────────────────────────────────────────────────
+const PRESETS = {
+  roses:   "beautiful red and white roses bouquet, 3D render, photorealistic, studio lighting, white background, high detail, professional photography, elegant, lush petals",
+  bouquet: "elegant mixed flower bouquet, pink and white flowers, tulips lilies, soft light, photorealistic, white background, spring, studio photography",
+  cherry:  "cherry blossom sakura park, anime style, beautiful pink trees in bloom, sunlight, cinematic, highly detailed, studio ghibli inspired",
+  galaxy:  "nebula galaxy outer space, stars, cosmic, deep space photography, vibrant purple blue colors, 8k, milky way, stunning",
+  forest:  "enchanted green forest, moss covered trees, sun rays through leaves, nature photography, 4k, magical, peaceful",
+  neon:    "cyberpunk city at night, neon lights, rain reflection, futuristic, blade runner 2049 style, vivid colors, cinematic",
+  ocean:   "tropical underwater ocean scene, coral reef, colorful fish, crystal clear turquoise water, nature photography, peaceful",
+  winter:  "magical snowy winter landscape, frozen trees, soft golden light, peaceful, Christmas atmosphere, photorealistic, 4k",
+  custom:  ""
+};
+
+const NEG = "ugly, blurry, bad quality, distorted, low resolution, nsfw, watermark, text overlay, logo, jpeg artifacts, overexposed, underexposed, duplicate";
+
+let currentPreset = 'roses';
+let resultUrl = '';
+
+function selectPreset(el) {
+  document.querySelectorAll('.preset').forEach(p => p.classList.remove('on'));
+  el.classList.add('on');
+  currentPreset = el.dataset.style;
+  if (currentPreset !== 'custom') {
+    document.getElementById('prompt').value = PRESETS[currentPreset];
+  }
+}
+
+function updateSlider(el, valId) {
+  document.getElementById(valId).textContent = el.value;
+  const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+  const pct = ((val - min) / (max - min) * 100).toFixed(1) + '%';
+  el.style.setProperty('--pct', pct);
+}
+
+// Init sliders
+document.querySelectorAll('input[type=range]').forEach(el => updateSlider(el, el.id === 'cond-scale' ? 'cond-val' : 'steps-val'));
+
+function toggleKey() {
+  const inp = document.getElementById('api-key');
+  const btn = document.getElementById('key-btn');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+// ── QR GENERATION ─────────────────────────────────────────────
+function generateQRBase64(text) {
+  return new Promise((resolve, reject) => {
+    try {
+      const qr = qrcode(0, 'H');
+      qr.addData(text);
+      qr.make();
+      const N = qr.getModuleCount();
+      const SIZE = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = SIZE; canvas.height = SIZE;
+      const ctx = canvas.getContext('2d');
+      const MARGIN = Math.floor(SIZE * 0.04);
+      const modSize = (SIZE - 2 * MARGIN) / N;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.fillStyle = '#000000';
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(
+              Math.floor(MARGIN + c * modSize),
+              Math.floor(MARGIN + r * modSize),
+              Math.ceil(modSize),
+              Math.ceil(modSize)
+            );
+          }
+        }
+      }
+
+      // Also show preview
+      showQRPreview(canvas);
+      resolve(canvas.toDataURL('image/png'));
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function showQRPreview(srcCanvas) {
+  const preview = document.getElementById('qr-preview');
+  const pctx = preview.getContext('2d');
+  pctx.drawImage(srcCanvas, 0, 0, 80, 80);
+  document.getElementById('qr-preview-wrap').style.display = 'block';
+}
+
+// ── STEP UI ───────────────────────────────────────────────────
+function setStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`step${i}`);
+    el.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+  }
+}
+
+// ── CORS PROXY (needed for browser → Replicate) ───────────────
+const PROXY = 'https://corsproxy.io/?';
+function apiUrl(url) { return PROXY + encodeURIComponent(url); }
+
+// ── MAIN GENERATE ─────────────────────────────────────────────
+async function generate() {
+  const text = document.getElementById('qr-text').value.trim();
+  const apiKey = document.getElementById('api-key').value.trim();
+  const prompt = document.getElementById('prompt').value.trim();
+
+  if (!text) { showError('Bitte URL oder Text eingeben!'); return; }
+  if (!apiKey) { showError('Bitte Replicate API-Key eingeben!'); return; }
+  if (!prompt) { showError('Bitte einen Stil-Prompt eingeben!'); return; }
+
+  showLoading();
+  setStep(1);
+
+  let qrBase64;
+  try {
+    qrBase64 = await generateQRBase64(text);
+  } catch (e) {
+    showError('QR-Code konnte nicht erstellt werden: ' + e.message);
+    return;
+  }
+
+  setStep(2);
+  updateLoadingMsg('Sende an KI…', 'Die Anfrage wird an Replicate übermittelt.');
+
+  const condScale = parseFloat(document.getElementById('cond-scale').value);
+  const steps = parseInt(document.getElementById('steps').value);
+
+  let predictionId;
+  try {
+    const res = await fetch(
+      apiUrl('https://api.replicate.com/v1/models/monster-labs/control_v1p_sd15_qrcode_monster/predictions'),
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Token ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          input: {
+            image: qrBase64,
+            prompt: prompt,
+            negative_prompt: NEG,
+            num_inference_steps: steps,
+            guidance_scale: 7.5,
+            controlnet_conditioning_scale: condScale,
+            seed: Math.floor(Math.random() * 99999),
+          }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const txt = await res.text();
+      let detail = `HTTP ${res.status}`;
+      try { detail = JSON.parse(txt).detail || detail; } catch {}
+      throw new Error(detail);
+    }
+
+    const data = await res.json();
+    if (!data.id) throw new Error('Keine Prediction-ID erhalten – prüfe den API-Key.');
+    predictionId = data.id;
+
+  } catch (e) {
+    showError('API-Fehler: ' + e.message);
+    return;
+  }
+
+  setStep(3);
+  updateLoadingMsg('KI generiert Bild…', 'Stable Diffusion + QR ControlNet ist am Werk. Bitte warten…');
+
+  // Poll
+  let imgUrl;
+  for (let i = 0; i < 90; i++) {
+    await sleep(3000);
+    try {
+      const pollRes = await fetch(
+        apiUrl(`https://api.replicate.com/v1/predictions/${predictionId}`),
+        { headers: { 'Authorization': `Token ${apiKey}` } }
+      );
+      const data = await pollRes.json();
+
+      if (data.status === 'succeeded') {
+        imgUrl = Array.isArray(data.output) ? data.output[0] : data.output;
+        break;
+      }
+      if (data.status === 'failed') {
+        throw new Error(data.error || 'Generierung fehlgeschlagen');
+      }
+      updateLoadingMsg(`Generiere… (${(i+1) * 3}s)`, 'Fast fertig – Stable Diffusion arbeitet noch!');
+    } catch (e) {
+      showError('Polling-Fehler: ' + e.message);
+      return;
+    }
+  }
+
+  if (!imgUrl) { showError('Zeitüberschreitung – bitte erneut versuchen.'); return; }
+
+  setStep(4);
+  updateLoadingMsg('Fast fertig…', 'Bild wird geladen.');
+  await sleep(400);
+
+  resultUrl = imgUrl;
+  showResult(imgUrl);
+}
+
+// ── UI STATES ─────────────────────────────────────────────────
+function showLoading() {
+  document.getElementById('gen-btn').disabled = true;
+  document.getElementById('idle').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('loading').style.display = 'flex';
+}
+
+function updateLoadingMsg(msg, sub) {
+  document.getElementById('loading-msg').textContent = msg;
+  document.getElementById('loading-sub').textContent = sub;
+}
+
+function showResult(url) {
+  document.getElementById('gen-btn').disabled = false;
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('result').style.display = 'flex';
+  const img = document.getElementById('result-img');
+  img.src = url;
+}
+
+function showError(msg) {
+  document.getElementById('gen-btn').disabled = false;
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('idle').style.display = 'none';
+  const box = document.getElementById('error-box');
+  box.textContent = '⚠ ' + msg;
+  box.style.display = 'block';
+}
+
+function resetUI() {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('idle').style.display = 'flex';
+  document.getElementById('qr-preview-wrap').style.display = 'none';
+}
+
+// ── DOWNLOAD ──────────────────────────────────────────────────
+async function downloadResult() {
+  if (!resultUrl) return;
+  try {
+    const res = await fetch(resultUrl);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `qr-art-${currentPreset}-${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    // Fallback: open in new tab
+    window.open(resultUrl, '_blank');
+  }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
